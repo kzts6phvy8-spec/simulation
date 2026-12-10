@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<!-- 自動生成（node tools/build-site.js）。直接編集しないこと -->
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>戦国布武 部隊合戦シミュレーター</title>
+<link rel="stylesheet" href="style.css?v=834c2c2a">
+</head><body>
+<div id="app">
+  <!-- 武将一覧（起動画面） -->
+  <section class="scr" id="scr-list">
+    <header class="bar"><button class="ibtn" id="ls-menu" title="設定">⚙</button><h1>武将一覧</h1><span></span></header>
+    <div class="tool"><input id="ls-q" type="search" placeholder="武将検索"><span class="lbl" id="ls-count"></span>
+      <select id="ls-r"><option value="">レア度</option><option>SSR</option><option>SR</option><option>R</option><option>N</option></select>
+      <select id="ls-fac"><option value="">勢力</option></select>
+      <label class="chk"><input type="checkbox" id="ls-meisho"> 名将・頂天のみ</label>
+      <label class="chk"><input type="checkbox" id="ls-sup"> 支援武将のみ表示</label><label class="chk"><input type="checkbox" id="ls-sub"> 副将を表示</label><label class="chk"><input type="checkbox" id="ls-gm"> 軍師のみ表示</label></div>
+    <div class="cards" id="ls-cards"></div>
+    <footer class="foot"><select id="ls-tm"></select><select id="ls-show"><option value="">なし</option><option value="hg">武将秘技を表示</option><option value="et">茶器を表示</option><option value="sh">影忍衆を表示</option><option value="eq">装備を表示</option></select><select id="ls-sort"><option value="def">並び: 標準</option><option value="lv">LV順</option><option value="hp">兵力順</option></select><span></span><button class="gbtn" id="ls-team">部隊編成</button></footer>
+  </section>
+
+  <!-- 武将詳細 -->
+  <section class="scr" id="scr-detail" hidden>
+    <div class="dt">
+      <div class="dt-l" id="dt-left"></div>
+      <div class="dt-c"><div class="dt-title" id="dt-title"></div><div class="dt-body" id="dt-body"></div></div>
+      <nav class="dt-tabs" id="dt-tabs"><button class="back" data-back title="戻る">↩</button></nav>
+    </div>
+  </section>
+
+  <!-- 部隊編成 -->
+  <section class="scr" id="scr-team" hidden>
+    <header class="bar"><span class="lbl">⠿ 武将をドラッグして順番を変更／カードをタップで詳細</span><h1>部隊編成</h1><button class="ibtn back" data-back title="戻る">↩</button></header>
+    <div class="tm">
+      <div class="tm-list" id="tm-list"></div>
+      <div class="tm-grid" id="tm-grid"></div>
+      <div class="tm-side" id="tm-side"></div>
+    </div>
+    <div class="tm-bar"><div class="tm-f"><input id="tm-q" type="search" placeholder="武将検索"><select id="tm-r"><option value="">レア度</option><option>SSR</option><option>SR</option><option>R</option><option>N</option></select><select id="tm-fac"><option value="">勢力</option></select></div><div class="tm-pool" id="tm-pool"></div></div>
+  </section>
+</div>
+
+<!-- 戦闘画面・モーダル -->
+<div id="bt"></div>
+<div id="pk"></div>
+<div id="toast"></div>
+<div id="rotate"><div>📱↻<br>スマホを横向きにしてください</div></div>
+<script src="config.js"></script>
+<script src="app.js?v=834c2c2a"></script>
+</body></html>
