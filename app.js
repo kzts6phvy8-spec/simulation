@@ -4065,16 +4065,17 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
     return state;
   };
   // 副将になっている武将の伝符を外す（伝符は主将の副将育成のもの。ユーザー 2026-11-19「副将は全員伝符とって」）。一度だけ（state.sk=1）
+  // 副将・軍師・支援武将になっている武将の伝符を外す（ユーザー 2026-12-10「副将だけでなく支援武将と軍師にも伝符はつけない」）。一度だけ（state.sk=2。以前は副将だけで sk=1）
   T.clearSubDenpu = state => {
-    if (state.sk) return state;
+    if (state.sk >= 2) return state;
     state.teams.forEach((t, ti) => {
       const ro = T.roOf(state, ti);
-      t.members.filter(m => m !== "" && ro[m]).forEach(m => (ro[m].sub || []).filter(x => x !== "" && state.roster[x]).forEach(x => {
+      t.members.filter(m => m !== "" && ro[m]).forEach(m => [...(ro[m].sub || []), ...(ro[m].gm || []).map(z => z && z.g), ...(ro[m].sup || []).map(z => z && z.g)].filter(x => x !== "" && x != null && state.roster[x]).forEach(x => {
         t.ro = t.ro || {}; if (!t.ro[x]) t.ro[x] = JSON.parse(JSON.stringify(state.roster[x]));
         t.ro[x].ky = [0, 0, 0, 0]; t.ro[x].kb = [0, 0, 0, 0];
       }));
     });
-    state.sk = 1;
+    state.sk = 2;
     return state;
   };
   T.newRoster = () => Object.fromEntries(D.generals.map((_, i) => [String(i), genSlot(i)]));
@@ -4138,7 +4139,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
     }
     if (d.v === 2) fromSlots(d.teams || []);
     if (d.v === 3) {
-      if (d.sk) s.sk = 1;
+      if (d.sk) s.sk = d.sk;
       if (d.rb) { s.rb = 1; for (const k in s.roster) s.roster[k] = T.bareSlot(+k); }
       for (const k in d.roster || {}) if (s.roster[k]) s.roster[k] = fixSlot(d.roster[k]);
       (d.teams || []).forEach((t, i) => {
