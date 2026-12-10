@@ -5096,7 +5096,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
       const on = s.sp === t, a = on && R.busou[s.bs] && R.busou[s.bs].troop === t ? s.bs : "";
       return `<div class="skill"><h4><label class="chk"><input type="radio" name="sp" data-sp="${U.esc(t)}"${on ? " checked" : ""}> ${U.esc(t)}</label></h4>
         <div class="row" style="padding:0 6px"><span style="flex:1;font-size:12px">${X.troop(t)}</span>
-        <div class="eq" data-busou="${U.esc(t)}"><div class="box">${a ? U.iconHtml(a) : "＋"}${a ? `<i>Lv${s.bl}</i>` : ""}</div>武装</div></div></div>`;
+        <div class="eq" data-busou="${U.esc(t)}"><div class="box">${a ? U.iconHtml(a) : "＋"}${a ? `<i>Lv${Math.min(s.bl == null ? 15 : s.bl, R.BUSOU_CAP[U.rank() - 1])}</i>` : ""}</div>武装</div></div></div>`;
     }).join("");
   }
 
