@@ -5046,7 +5046,10 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
     s.sup.forEach((x, j) => { if (j !== i && x.g !== "") used.add(String(x.g)); });
     // 主将と連携スキル（名前の連携）を共有している武将を先頭に（ユーザー 2026-12-10）。主将の連携の相手に含まれる、または相手の連携に主将が含まれる
     const me = D.generals[+gi], nm = (g, n) => n.startsWith("鬼憑") ? g.fac === "鬼憑武将" && g.bn === n.slice(2) : g.bn === n;
-    const shared = D.generals.map((_, j) => j).filter(j => { const c = D.generals[j]; return j !== +gi && ((me.links || []).some(l => (l.w || []).some(n => nm(c, n))) || (c.links || []).some(l => (l.w || []).some(n => nm(me, n)))); });
+    // 先頭に出す武将: 頂点・姫は連携がないので除く。鬼は主将が鬼のときだけ（鬼どうしは名前の連携か、同じシーズン）。主将と同じ名前の武将は除く。同じ名前（限定○○・○○ (特異) など）は標準の並びで先の1人だけ（ユーザー 2026-12-10）
+    const oni = g => g.fac === "鬼憑武将", base = g => (g.bn || g.name).replace(/ ?\(特異\)$/, ""), seenB = new Set();
+    const shared = U.defaultSort(D.generals.map((_, j) => j).filter(j => { const c = D.generals[j]; return j !== +gi && base(c) !== base(me) && !c.breakthrough && c.fac !== "頂点武将" && c.fac !== "姫武将" && !/^姫/.test(c.name) && (!oni(c) || oni(me)) && ((me.links || []).some(l => (l.w || []).some(n => nm(c, n))) || (c.links || []).some(l => (l.w || []).some(n => nm(me, n))) || (oni(me) && oni(c) && me.season && c.season === me.season)); }))
+      .filter(j => { const c = D.generals[+j], k = base(c) + "|" + oni(c); if (seenB.has(k)) return false; seenB.add(k); return true; });
     U.pickGeneral("支援武将" + (i + 1) + "を選ぶ", [gi, ...used], v => { s.sup[i].g = String(v); changed(); }, shared);
   }
 
