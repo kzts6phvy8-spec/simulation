@@ -4598,7 +4598,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
     list.forEach(i => { const g = D.generals[+i], r = RA.indexOf(g.r); K[i] = [cat(g), g.fac === "鬼憑武将" ? SEASONS.indexOf(g.season || "") : 0, r < 0 ? 9 : r]; });
     return list.slice().sort((x, y) => K[x][0] - K[y][0] || K[x][1] - K[y][1] || K[x][2] - K[y][2]);
   };
-  U.filterGenerals = (q, r, fac) => D.generals.map((g, i) => i).filter(i => { const g = D.generals[i]; return (!q || g.name.includes(q) || (g.bn || "").includes(q)) && (!r || g.r === r) && (!fac || U.facOf(g) === fac); });
+  U.filterGenerals = (q, r, fac) => U.defaultSort(D.generals.map((g, i) => i).filter(i => { const g = D.generals[i]; return (!q || g.name.includes(q) || (g.bn || "").includes(q)) && (!r || g.r === r) && (!fac || U.facOf(g) === fac); }));  // 武将を選ぶ画面（副将・軍師・支援・下のバー）は標準の並び
   U.facOptions = () => `<option value="">勢力</option>` + U.FACS.map(f => `<option>${U.esc(f)}</option>`).join("");
 
   // 武将の能力（ユニット）。team を渡すとその部隊の官職・浮世絵・陣形・補正込み
