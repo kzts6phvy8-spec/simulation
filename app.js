@@ -4620,11 +4620,13 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
   };
 
   // 武将を選ぶ画面（名前検索・レア度・勢力で絞り込み、カードをタップで決定）。except=選べない武将番号
-  U.pickGeneral = (title, except, onPick) => {
+  U.pickGeneral = (title, except, onPick, first) => {
     const ex = new Set((except || []).filter(x => x !== "" && x != null).map(String));
     let q = "", r = "", fac = "";
     const draw = () => {
-      const ids = U.filterGenerals(q, r, fac).filter(i => !ex.has(String(i)));
+      let ids = U.filterGenerals(q, r, fac).filter(i => !ex.has(String(i)));
+      // first: 先頭に出す武将（支援武将を選ぶときの、主将と連携を共有している武将）。その中も標準の並び
+      const fs = new Set((first || []).map(String)); if (fs.size) ids = [...ids.filter(i => fs.has(String(i))), ...ids.filter(i => !fs.has(String(i)))];
       $("pgl").innerHTML = ids.map(i => U.card(i, {data: `data-pg="${i}"`})).join("") || `<div class="lbl">該当なし</div>`;
       $("pgn").textContent = ids.length + "人";
     };
@@ -5042,7 +5044,10 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
   function pickSup(i) {
     const s = st(), RO = U.roOf(teamIdx), used = new Set(Object.keys(RO).flatMap(k => k === gi ? [] : (RO[k].sup || []).map(x => x && x.g).filter(v => v !== "" && v != null).map(String)));
     s.sup.forEach((x, j) => { if (j !== i && x.g !== "") used.add(String(x.g)); });
-    U.pickGeneral("支援武将" + (i + 1) + "を選ぶ", [gi, ...used], v => { s.sup[i].g = String(v); changed(); });
+    // 主将と連携スキル（名前の連携）を共有している武将を先頭に（ユーザー 2026-12-10）。主将の連携の相手に含まれる、または相手の連携に主将が含まれる
+    const me = D.generals[+gi], nm = (g, n) => n.startsWith("鬼憑") ? g.fac === "鬼憑武将" && g.bn === n.slice(2) : g.bn === n;
+    const shared = D.generals.map((_, j) => j).filter(j => { const c = D.generals[j]; return j !== +gi && ((me.links || []).some(l => (l.w || []).some(n => nm(c, n))) || (c.links || []).some(l => (l.w || []).some(n => nm(me, n)))); });
+    U.pickGeneral("支援武将" + (i + 1) + "を選ぶ", [gi, ...used], v => { s.sup[i].g = String(v); changed(); }, shared);
   }
 
   // ===== ④武将育成 =====
