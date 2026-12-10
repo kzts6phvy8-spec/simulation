@@ -98,8 +98,8 @@ button{cursor:pointer}
 .btn-node.dim{opacity:.5}.btn-node.cur{outline:2px solid #fff}
 /* 部隊編成 */
 .tm{flex:1;min-height:0;display:flex;gap:8px;padding:6px 8px}
-.tm-list{flex:0 0 110px;display:flex;flex-direction:column;gap:4px;overflow:auto}
-.tm-list button{display:flex;align-items:center;gap:4px;border:1px solid var(--gold2);border-radius:4px;background:linear-gradient(#f0d890,#c9a24a);color:#3b2a1c;font-weight:bold;padding:4px 6px;text-align:left}
+.tm-list{flex:0 0 124px;display:flex;flex-direction:column;gap:4px;overflow:auto}
+.tm-list button{display:flex;align-items:center;gap:4px;border:1px solid var(--gold2);border-radius:4px;background:linear-gradient(#f0d890,#c9a24a);color:#3b2a1c;font-weight:bold;padding:4px 6px;white-space:nowrap;flex:0 0 auto;text-align:left}
 .tm-list button i{font-style:normal;width:18px;height:18px;border-radius:50%;border:1px solid #7a5a32;background:#f7e6b8;display:inline-flex;align-items:center;justify-content:center;font-size:11px}
 .tm-list button.on{background:linear-gradient(#e0603a,#a8301c);color:#fff}
 .tm-list button.empty{background:linear-gradient(#ddd,#aaa);color:#555}

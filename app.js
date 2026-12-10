@@ -7,7 +7,7 @@ var BUBU = globalThis.BUBU = globalThis.BUBU || {data: {}};
 // エンジンが使う係数のうち、公式未公開で「推定」「未確定」のものをここに集める。
 // 実測（動画など）で値が分かったらここだけ書き換え、tests/ に実測例を追加する。
 BUBU.data.constants = {
-  turns: 30,              // 推定: ターン上限（超えたら残兵力の割合で判定）
+  turns: 50,              // ターン上限（ユーザー 2026-12-10: 最大50ターン。超えたら残兵力の割合で判定）
   subRate: 0.2,           // 副将の能力が主将へ反映される割合（秀吉の検証で一致）
   dmgByFunction: true,    // ダメージ補正の各欄（ダメ・物計ダメ・奥義/通常/覚醒/突破ダメ・最終ダメ）は機能ごとに掛け算（今川のステータス画面で確認 2026-11-19。旧版は false）
   dotHigi: true,          // 重傷のダメージは付与者の秘技 抜群・突撃でアップ（運営の回答 2026-03-20。突撃・抜群の条件は推定。旧版は false）
@@ -4009,7 +4009,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
 //   エンジン用の「解決済みの部隊」は slots（6枠ぶんの武将の設定）を持つ（T.resolve / T.newTeam）
 (function (B) {
   const D = B.data, R = B.rules, T = B.team = {};
-  T.TEAM_COUNT = 7;
+  T.TEAM_COUNT = 20; // 部隊の数（ユーザー 2026-12-10: 20まで。以前は7）
   T.SLOTS = 18; // 1部隊18人（3人×6列。1・2列目が場内、3〜6列目が候補列。2026-11-16）
   T.RECORD_MAX = 30;
   T.ADD_KEYS = [["du", "ダメ%"], ["dr", "軽減%"], ["pa", "物攻%"], ["ma", "計攻%"], ["hp", "兵数上限%"], ["sd", "見破り%"], ["hs", "奥義回復%"]];
@@ -4087,10 +4087,17 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
     return {...state, roster};
   };
   // 初期状態: 部隊1・部隊2 に旧版と同じ初期編成
+  // 初期状態: 部隊は全部空（ユーザー 2026-12-10: デフォルトで部隊1・2に武将が入っているのを消す）
   T.newState = () => ({
     v: 3, cur: 0, sel: {a: 0, b: 1}, roster: T.newRoster(), records: [], jl: {},
-    teams: Array.from({length: T.TEAM_COUNT}, (_, i) => T.newTeamState("部隊" + (i + 1), i === 0 ? [6, 3, 11, 0, 4, 5] : i === 1 ? [10, 9, 1, 2, 7, 8] : null))
+    teams: Array.from({length: T.TEAM_COUNT}, (_, i) => T.newTeamState("部隊" + (i + 1), null))
   });
+  // テスト用: 部隊1・部隊2に武将が入った状態（以前の初期状態）
+  T.sampleState = () => {
+    const s = T.newState();
+    [[6, 3, 11, 0, 4, 5], [10, 9, 1, 2, 7, 8]].forEach((m, i) => { s.teams[i].members = s.teams[i].members.map((x, j) => m[j] !== undefined ? String(m[j]) : x); });
+    return s;
+  };
 
   // 部隊 → 解決済みの部隊（武将の設定を roster から引く）
   // 部隊ごとの武将の設定（team.ro。なければ共通の roster）。ユーザー 2026-11-15: 部隊ごとに同期しない
@@ -5326,7 +5333,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
 })(BUBU);
 
 // ---- src/ui/team-view.js ----
-// 部隊編成: 左に部隊1〜7、中央に3×2の枠、右に主将・浮世絵・陣形とボタン、下に武将選出バー
+// 部隊編成: 左に部隊1〜20、中央に3×2の枠、右に主将・浮世絵・陣形とボタン、下に武将選出バー
 // 既存部隊投入（編成ごと別の部隊へ移す）と部隊合戦（左右の部隊を選んで合戦）のモーダルもここ
 (function (B) {
   const D = B.data, R = B.rules, T = B.team, U = B.ui, X = U.text, $ = U.$, S = U.sel;
