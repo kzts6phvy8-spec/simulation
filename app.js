@@ -4588,6 +4588,16 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
   // 勢力（頂天は勢力なしなので「頂天」）。一覧と部隊編成の絞り込みに使う
   U.facOf = g => g.fac || (g.breakthrough ? "頂天" : "");
   U.FACS = [...new Set(D.generals.map(U.facOf).filter(Boolean))];
+  // 武将の標準の並び（武将一覧のデフォルト・部隊編成の下のバーで共通）: 頂点→鬼（シーズンごと）→姫→限定→コラボ→橙(SSR)→紫(SR)→青(R)→緑(N)。同じ区分の中は元の順。鬼＝鬼憑武将（名前が「鬼」で始まっても鬼小島弥太郎は鬼ではない）
+  const RA = ["SSR", "SR", "R", "N"];
+  let SEASONS = null;
+  U.defaultSort = list => {
+    SEASONS = SEASONS || [...new Set(D.generals.filter(g => g.fac === "鬼憑武将").map(g => g.season || ""))];
+    const cat = g => g.breakthrough || g.fac === "頂点武将" ? 0 : g.fac === "鬼憑武将" ? 1 : /^姫/.test(g.name) || g.fac === "姫武将" ? 2 : /^限定/.test(g.name) || g.fac === "限定武将" ? 3 : g.fac === "コラボ武将" ? 4 : 5;
+    const K = {};
+    list.forEach(i => { const g = D.generals[+i], r = RA.indexOf(g.r); K[i] = [cat(g), g.fac === "鬼憑武将" ? SEASONS.indexOf(g.season || "") : 0, r < 0 ? 9 : r]; });
+    return list.slice().sort((x, y) => K[x][0] - K[y][0] || K[x][1] - K[y][1] || K[x][2] - K[y][2]);
+  };
   U.filterGenerals = (q, r, fac) => D.generals.map((g, i) => i).filter(i => { const g = D.generals[i]; return (!q || g.name.includes(q) || (g.bn || "").includes(q)) && (!r || g.r === r) && (!fac || U.facOf(g) === fac); });
   U.facOptions = () => `<option value="">勢力</option>` + U.FACS.map(f => `<option>${U.esc(f)}</option>`).join("");
 
@@ -5367,7 +5377,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
   }
   function renderPool() {
     const t = team(), q = $("tm-q").value.trim();
-    $("tm-pool").innerHTML = U.filterGenerals(q, $("tm-r").value, $("tm-fac").value)
+    $("tm-pool").innerHTML = U.defaultSort(U.filterGenerals(q, $("tm-r").value, $("tm-fac").value)) // 武将一覧の標準と同じ並び
       .map(i => U.card(i, {cls: t.members.includes(String(i)) ? "used" : "", data: `data-drag="pool" data-g="${i}" style="touch-action:pan-x"`})).join("");
   }
   function render() { U.ctx = {ti: U.state.cur, edit: false}; renderList(); renderGrid(); renderSide(); renderPool(); }
@@ -5641,7 +5651,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
     U.state.records.unshift(rec);
     U.state.records.length = Math.min(U.state.records.length, T.RECORD_MAX);
     U.save();
-    play(r, rec);
+    play(r, rec, true); // 合戦を始めたときは1倍速で流すだけ（バー・倍速・一時停止なし）。倍速・シークは対戦記録から見たときだけ（ユーザー 2026-12-10）
   };
   const run = rec => E.simulate(rec.seed, T.toBattleConfig(rec.ta), T.toBattleConfig(rec.tb), true);
 
@@ -5666,13 +5676,13 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
   const skName = (nm, k) => { const o = (D.skillNames || {})[nm] || {}; return k === "s" ? o.sk || "奥義" : k === "b" ? o.bt || "突破" : o.aw || o.wa || "覚醒"; };
   // 場所（%）: u＝奥行き（進攻の後列0・前列1、防衛の前列2.25・後列3.25）、v＝横（縦列 -1〜1）
   const POS = (s, k) => { const u = s === "A" ? (k < 3 ? 1 : 0) : (k < 3 ? 2.25 : 3.25), v = (k % 3) - 1; return {x: 50 + (u - 1.62) * 15 + v * 10, y: 65 - (u - 1.62) * 11 + v * 9}; };
-  function play(r, rec) {
+  function play(r, rec, live) {
     const el = $("bt");
     el.innerHTML = `<div class="bh"><div class="pb"><div class="nm"><span>${U.esc(rec.a)}（進攻）</span><span id="bhA"></span></div><div class="bar3"><i id="bbA" style="width:100%"></i></div></div>
         <div class="bt-turn"><span id="btT">0</span><small>ターン</small></div>
         <div class="pb"><div class="nm"><span id="bhB"></span><span>${U.esc(rec.b)}（防衛）</span></div><div class="bar3"><i id="bbB" style="width:100%;margin-left:auto"></i></div></div></div>
       <div class="bfx"><button id="bUk" class="bnb">ボーナス</button><div class="fld2" id="fld"><div class="gnd"></div></div><div class="cutin" id="cut" hidden></div></div>
-      <div class="bc"><button id="bLog">戦闘説明</button><button id="bP" class="bplay">⏸</button><input type="range" id="bSeek" min="0" max="${r.frames.length - 1}" value="0" title="タップ・ドラッグでその場面へ">
+      <div class="bc${live ? " live" : ""}"><button id="bLog">戦闘説明</button><button id="bP" class="bplay">⏸</button><input type="range" id="bSeek" min="0" max="${r.frames.length - 1}" value="0" title="タップ・ドラッグでその場面へ">
         <button id="bSp">X1</button><button id="bE" title="最後まで">⏩</button><button id="bX" class="rbtn">戦闘離脱</button>
         <div class="spm" id="spm" hidden>${[4, 2, 1, .5].map(v => `<button data-sp="${v}">X${v}</button>`).join("")}</div></div>
       <div class="uinfo" id="uinfo" hidden></div>
@@ -5749,10 +5759,10 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
     function fin() {
       const w = r.win, n = w === "A" ? rec.a : rec.b;
       $("rs2").innerHTML = `<div>${w === "D" ? "引き分け" : U.esc(n) + " 勝利"}<div class="rs3">${r.turns}ターン　残兵力 ${(r.ra * 100 | 0)}% / ${(r.rb * 100 | 0)}%（seed ${rec.seed}）</div>
-        <button class="obtn" id="rsSt">戦闘統計</button> <button class="bbtn" id="rsRe">もう一度見る</button> <button class="rbtn" id="rsX">閉じる</button></div>`;
+        <button class="obtn" id="rsSt">戦闘統計</button> ${live ? "" : `<button class="bbtn" id="rsRe">もう一度見る</button>`} <button class="rbtn" id="rsX">閉じる</button></div>`;
       $("rs2").classList.add("on");
       $("rsSt").onclick = () => U.openStats(r, rec);
-      $("rsRe").onclick = () => { $("rs2").classList.remove("on"); i = 0; draw(0); playOn = 1; $("bP").textContent = "⏸"; tick(); };
+      if ($("rsRe")) $("rsRe").onclick = () => { $("rs2").classList.remove("on"); i = 0; draw(0); playOn = 1; $("bP").textContent = "⏸"; tick(); };
       $("rsX").onclick = close;
     }
     function step() { if (i >= F.length - 1) { fin(); playOn = 0; $("bP").textContent = "▶"; return false; } i++; draw(i, F[i - 1]); if (i >= F.length - 1) { fin(); playOn = 0; } return true; }
@@ -5865,15 +5875,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
       const subSet = new Set(all.flatMap(subsOf));
       let mains = all.filter(m => ok.has(m) && !(subSet.has(m) && !(fGm || fSup)));
       if (fGm || fSup) mains = mains.filter(m => kid(m).length);
-      // 標準の並び: 頂点→鬼→姫→限定→コラボ→橙(SSR)→紫(SR)→青(R)→緑(N)（ユーザー 2026-12-10）。同じ区分の中は元の順
-      if (sort === "def") {
-        // 鬼＝鬼憑武将（名前が「鬼」で始まっても鬼小島弥太郎は鬼ではない）。鬼はシーズンごと、限定・コラボなどは橙(SSR)→紫(SR)→青(R)→緑(N)
-        const RA = ["SSR", "SR", "R", "N"], seasons = [...new Set(D.generals.filter(g => g.fac === "鬼憑武将").map(g => g.season || ""))];
-        const cat = g => g.breakthrough || g.fac === "頂点武将" ? 0 : g.fac === "鬼憑武将" ? 1 : /^姫/.test(g.name) || g.fac === "姫武将" ? 2 : /^限定/.test(g.name) || g.fac === "限定武将" ? 3 : g.fac === "コラボ武将" ? 4 : 5;
-        const key = i => { const g = D.generals[+i], r = RA.indexOf(g.r); return [cat(g), g.fac === "鬼憑武将" ? seasons.indexOf(g.season || "") : 0, r < 0 ? 9 : r]; };
-        const K = {}; mains.forEach(i => K[i] = key(i));
-        mains.sort((x, y) => K[x][0] - K[y][0] || K[x][1] - K[y][1] || K[x][2] - K[y][2]);
-      }
+      if (sort === "def") mains = U.defaultSort(mains); // 標準の並び（U.defaultSort。部隊編成の下のバーと同じ）
       if (sort === "lv") mains.sort((a, b) => RO[b].lv - RO[a].lv);
       if (sort === "hp") { const hp = {}; mains.forEach(i => hp[i] = U.unitOf(+i).mh); mains.sort((a, b) => hp[b] - hp[a]); }
       list = mains.flatMap(m => [[m, null, fSub || fGm || fSup ? m : undefined], ...kid(m).map(x => [x, role, m])]);
