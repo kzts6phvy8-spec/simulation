@@ -2369,7 +2369,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
   R.btOpen = sl => Array.isArray(sl.bo) ? Array.from({length: 15}, (_, i) => sl.bo[i] ? 1 : 0) : Array.from({length: 15}, (_, i) => i < (sl.nn | 0) ? 1 : 0);
   // 有効な丸: 官職の制限なし・開けた順の制限なし。小さい丸はつながっている大きい丸が開いているときだけ有効（ユーザー 2026-12-04。以前は官職の上限と前の官職の大きい丸が必要だった）。rank は使わない
   R.btValid = (open, rank) => open.map((v, i) => {
-    if (D.constants.btFree) return !!v && (i % 3 === 0 || !!open[Math.floor(i / 3) * 3]); // K.btFree
+    if (D.constants.btFree) return !!v && Math.floor(i / 3) + 1 <= rank && (i % 3 === 0 || !!open[Math.floor(i / 3) * 3]); // K.btFree（開ける順は自由。官職の段階までが有効＝ユーザー 2026-12-10）
     const r = Math.floor(i / 3); // 旧: 官職で開いていて、前の官職の大きい丸をすべて開けている。小さい丸はその官職の大きい丸も必要
     if (!v || r + 1 > rank) return false;
     for (let q = 0; q < r; q++) if (!open[q * 3]) return false;
@@ -4669,11 +4669,11 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
 
   // 通常武器の種類（数値の形から判定: 攻+防=太刀、攻のみ=鉄砲、計+防=弓矢、計のみ=采配）
   const wKind = n => { const s = D.equipment.W[n]; return /^a\d+ d/.test(s) ? "太刀" : /^a/.test(s) ? "鉄砲" : /^i\d+ d/.test(s) ? "弓矢" : "采配"; };
-  const aKind = n => D.enhanceableArmor.includes(n) ? (/^xp/.test(D.equipment.A[n]) ? "甲冑" : "羽織") : "名甲冑";
+  const aKind = n => D.enhanceableArmor.includes(n) ? (/^xp/.test(D.equipment.A[n]) ? "甲冑" : "羽織") : R.isOniArmor(n) ? "鬼甲冑" : "名甲冑";
   const TABS = {
     w: ["すべて", "鉄砲", "太刀", "弓矢", "采配", "専用武器"],
-    ea: ["すべて", "甲冑", "羽織", "名甲冑"],
-    eh: ["すべて"], et: ["すべて"]
+    ea: ["すべて", "甲冑", "羽織", "名甲冑", "鬼甲冑"],
+    eh: ["すべて", "名馬", "鬼馬"], et: ["すべて"]
   };
   const TITLE = {w: "武器", ea: "甲冑", eh: "馬", et: "茶器"};
   const ATO = [[0, "—"], ...Array.from({length: 32}, (_, j) => { const a = D.armorAttributes[j % 16], v = +(a[1] * (j < 16 ? 1 : 2)).toFixed(2); return [j + 1, a[2] + "+" + v + (/^g[adih]$/.test(a[0]) ? "" : "%")]; })];
@@ -4691,6 +4691,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
       const GW = Object.keys(R.GEN_WEAPON);
       if (kind === "w") return tab === "専用武器" ? ["専用武器", ...GW] : Object.keys(D.equipment.W).filter(n => tab === "すべて" || wKind(n) === tab).concat(tab === "すべて" ? ["専用武器", ...GW] : []);
       if (kind === "ea") return Object.keys(D.equipment.A).filter(n => tab === "すべて" || aKind(n) === tab);
+      if (kind === "eh") return Object.keys(D.equipment.H).filter(n => tab === "すべて" || (/^鬼/.test(n) ? "鬼馬" : D.enhanceableHorses.includes(n) ? "" : "名馬") === tab);
       return Object.keys(D.equipment[cat]);
     };
     const detail = () => {
@@ -5238,17 +5239,18 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
     const draw = () => {
       const rank = U.rank(), op = R.btOpen(s), ok = R.btValid(op, rank);
       const lines = BTPOS.map((p, i) => i % 3 ? `<line x1="${BTPOS[i - 1][0]}" y1="${BTPOS[i - 1][1]}" x2="${p[0]}" y2="${p[1]}" stroke="#b48ae8" stroke-width=".8"/>` : "").join("");
-      const why = !op[cur] ? "（未突破）" : ok[cur] ? "" : "（大きい丸を開けると有効）";
+      const why = !op[cur] ? (Math.floor(cur / 3) + 1 > rank ? "（官職が足りません）" : "（未突破）") : ok[cur] ? "" : "（大きい丸を開けると有効）";
       U.modal("突破", `<div class="btmap"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>${BTPOS.map((p, i) => {
         const big = i % 3 === 0, sz = big ? 46 : 30;
         return `<button class="btn-node${op[i] ? " on" : ""}${op[i] && !ok[i] ? " dim" : ""}${i === cur ? " cur" : ""}" data-bn="${i}" style="left:${p[0]}%;top:${p[1]}%;width:${sz}px;height:${sz}px">${op[i] ? "✓" : "🔒"}</button>`;
       }).join("")}</div>
         <div class="skill"><h4>${R.RANKS[Math.floor(cur / 3)]}の${cur % 3 ? "小" : "大"}（${cur + 1}/15）</h4><p>${U.esc(G.breakthroughDesc[cur])}${why}</p></div>
-        <div class="lbl">突破 ${op.reduce((a, b) => a + b, 0)}/15（有効 ${ok.filter(Boolean).length}）。丸をタップして選び「突破」「未突破に戻す」。どの丸も1個ずつ開けられます（官職の制限なし）。小さい丸は、つながっている大きい丸を先に開けたときだけ開けられ、大きい丸を戻すと小さい丸も戻ります。武将リセットしても突破進捗はリセットされません</div>`,
+        <div class="lbl">突破 ${op.reduce((a, b) => a + b, 0)}/15（有効 ${ok.filter(Boolean).length}）。丸をタップして選び「突破」「未突破に戻す」。丸は1個ずつ開けられますが、官職の段階（少史→大史→少納言→大輔→中納言）までしか開けられません。小さい丸は、つながっている大きい丸を先に開けたときだけ開けられ、大きい丸を戻すと小さい丸も戻ります。武将リセットしても突破進捗はリセットされません</div>`,
         `<button class="gbtn" id="bk1">突破</button><button class="rbtn" id="bk0">未突破に戻す</button>`);
       document.querySelectorAll("#pk [data-bn]").forEach(b => b.onclick = () => { cur = +b.dataset.bn; draw(); });
       const set = v => {
         const o = R.btOpen(s);
+        if (v && Math.floor(cur / 3) + 1 > U.rank()) { U.toast(`${R.RANKS[Math.floor(cur / 3)]}の丸は官職が${R.RANKS[Math.floor(cur / 3)]}以上で開けられます`); return; }
         if (v && cur % 3 && !o[Math.floor(cur / 3) * 3]) { U.toast("小さい丸は、つながっている大きい丸を先に開けてください"); return; }
         o[cur] = v;
         if (!v && cur % 3 === 0) { o[cur + 1] = 0; o[cur + 2] = 0; } // 大きい丸を閉じると小さい丸も閉じる
