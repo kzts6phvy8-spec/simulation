@@ -4067,7 +4067,19 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
   };
   // 副将になっている武将の伝符を外す（伝符は主将の副将育成のもの。ユーザー 2026-11-19「副将は全員伝符とって」）。一度だけ（state.sk=1）
   // 副将・軍師・支援武将になっている武将の伝符を外す（ユーザー 2026-12-10「副将だけでなく支援武将と軍師にも伝符はつけない」）。一度だけ（state.sk=2。以前は副将だけで sk=1）
+  // 以前の初期状態（部隊1・2に旧版と同じ編成）のまま触られていない保存データは、空の部隊に戻す（ユーザー 2026-12-11）。一度だけ（state.sd=1）
+  T.dropOldSample = state => {
+    if (state.sd) return state;
+    state.sd = 1;
+    const smp = T.sampleState(), mem = t => JSON.stringify(t.members);
+    const plain = t => !t.ro || Object.keys(t.ro).every(k => JSON.stringify(t.ro[k]) === JSON.stringify(smp.roster[k]) || JSON.stringify(t.ro[k]) === JSON.stringify(T.bareSlot(+k))); // 触られていない（初期の設定のまま）
+    if (state.teams.length >= 2 && [0, 1].every(i => mem(state.teams[i]) === mem(smp.teams[i]) && plain(state.teams[i])) && state.teams.slice(2).every(t => t.members.every(m => m === ""))) {
+      [0, 1].forEach(i => { state.teams[i] = T.newTeamState(state.teams[i].name, null); });
+    }
+    return state;
+  };
   T.clearSubDenpu = state => {
+    T.dropOldSample(state);
     if (state.sk >= 3) return state;
     state.teams.forEach((t, ti) => {
       const ro = T.roOf(state, ti);
@@ -4141,6 +4153,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
     if (d.v === 2) fromSlots(d.teams || []);
     if (d.v === 3) {
       if (d.sk) s.sk = d.sk;
+      if (d.sd) s.sd = d.sd;
       if (d.rb) { s.rb = 1; for (const k in s.roster) s.roster[k] = T.bareSlot(+k); }
       for (const k in d.roster || {}) if (s.roster[k]) s.roster[k] = fixSlot(d.roster[k]);
       (d.teams || []).forEach((t, i) => {
@@ -5910,7 +5923,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
     if (show === "sh") return `<div class="cf eqs sh">${(st.sh || []).map((x, j) => { const l = R.essList(x, j); return `<span class="e">${l.length ? l.map(z => U.esc(z.k.slice(0, 2))).join("<br>") : "—"}</span>`; }).join("")}</div>`;
     return "";
   }
-  U.onShow["scr-list"] = () => { const v = $("ls-tm").value; $("ls-tm").innerHTML = `<option value="">デフォルト</option>` + U.state.teams.map((t, i) => `<option value="${i}">${U.esc(t.name)}</option>`).join(""); $("ls-tm").value = v; render(); };
+  U.onShow["scr-list"] = () => { const v = $("ls-tm").value; $("ls-tm").innerHTML = `<option value="">デフォルト</option>` + (U.state.teams.some(t => t.members.some(m => m !== "")) ? U.state.teams.map((t, i) => `<option value="${i}">${U.esc(t.name)}</option>`).join("") : "") /* どの部隊にも武将がいないときはデフォルトだけ（ユーザー 2026-12-11） */; $("ls-tm").value = v; render(); };
   // 設定（書き出し・読み込み・初期化）と未確定の一覧
   function menu() {
     const au = U.auth && U.auth.enabled, about = (window.BUBU_CONFIG || {}).aboutUrl;
