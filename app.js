@@ -5061,14 +5061,14 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
           <div class="sbdots">${[0, 1, 2, 3].map(q => `<button class="sd${q < s.ky[kyPos] ? " on" : ""}" data-dot="${q}"></button>`).join("<i></i>")}<i></i><button class="sd big${s.kb[kyPos] ? " on" : ""}" data-dot="4"></button></div>
           <div class="sbbt"><button class="bbtn" data-kyall>強化</button><button class="qbtn" data-kyq>?</button></div></div></div>`;
       const eqIc = (y, k) => {
-        const ow = k === "w" && R.ownWeapon(y, D.generals[+y._gi]);
-        if (k === "w") return ow != null && ow !== false ? `<div class="pkn0">専用</div>${ow ? `<i>+${ow}</i>` : ""}` : y.ew ? U.iconHtml(y.ew) + (R.GEN_WEAPON[y.ew] ? (y.ewl ? `<i>+${y.ewl}</i>` : "") : y.ewn ? `<i>+${y.ewn}</i>` : "") : "";
+        const ow = k === "w" && R.ownWeapon(y, D.generals[+y._gi]), wc = D.weaponTable.capByRank[U.rank() - 1], cp = v => Math.min(v, wc); // 武器の強化は官職の上限まで
+        if (k === "w") return ow != null && ow !== false ? `<div class="pkn0">専用</div>${ow ? `<i>+${cp(ow)}</i>` : ""}` : y.ew ? U.iconHtml(y.ew) + (R.GEN_WEAPON[y.ew] ? (y.ewl ? `<i>+${cp(y.ewl)}</i>` : "") : y.ewn ? `<i>+${cp(y.ewn)}</i>` : "") : "";
         const n = y[k]; if (!n) return "";
         return U.iconHtml(n) + (k === "eh" ? `<i>${D.enhanceableHorses.includes(n) ? "+" + (y.ehg || 0) : "Lv." + Math.min(y.ehl, R.HORSE_CAP[U.rank() - 1])}</i>` : k === "et" ? `<i>Lv.${Math.min(y.etl, R.TEA_CAP[U.rank() - 1])}</i>` : k === "ea" && y.ean ? `<i>+${y.ean}</i>` : "");
       };
       const BDO = [[0, "武道なし"], ...[1, 2, 3, 4, 5, 6].map(q => [q, "武道" + q + "段"])];
       h += [0, 1].map(q => {
-        const m = s.sub[q], y = m !== "" && U.slotOf(m), G2 = y && D.generals[+m];
+        const m = s.sub[q], y = m !== "" && U.shownSlot(m), G2 = y && D.generals[+m];
         if (!G2) return `<div class="sbr"><button class="face empty" data-subpick="${q}">＋</button><div class="sbi"><span class="lbl">副将${q + 1}を選ぶ（タップ）</span></div></div>`;
         const pt = U.portrait(+m);
         return `<div class="sbr"><button class="face" data-subinfo="${q}">${pt ? `<img src="${pt}" alt="">` : `<span>${U.esc(G2.name.slice(0, 2))}</span>`}<i>${y.lv}</i></button>
