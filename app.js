@@ -4682,7 +4682,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
     const st = U.wslot(gi), g = D.generals[gi], cap = R.capG(U.rank()), W = D.weaponTable, wcap = W.capByRank[U.rank() - 1];
     const hasW = R.ownWeapon(st, g) != null;
     let tab = kind === "w" && hasW ? "専用武器" : "すべて", wkSel = 0;
-    let sel = kind === "w" ? (hasW ? "専用武器" : st.ew) : st[kind];
+    let sel = kind === "w" ? (hasW ? "専用武器" : st.ew) : st[kind], touched = false; // touched: 装着の前にレベルなどを手で変えた（その値を尊重し、最大値にしない）
     const cat = {w: "W", ea: "A", eh: "H", et: "T"}[kind];
     const keys = () => {
       const GW = Object.keys(R.GEN_WEAPON);
@@ -4742,7 +4742,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
         <div class="pk2"><div class="pkg">${ks.map(k => `<div class="pki${k === sel ? " on" : ""}${kind === "ea" && R.armorNeedsRank(k) && U.rank() < R.NAMED_ARMOR_RANK ? " lock" : ""}" data-k="${U.esc(k)}">${k === "専用武器" ? `<div class="pkn0">専用</div>` : U.iconHtml(k)}<span>${U.esc(k)}</span></div>`).join("")}</div><div class="pkd">${detail()}</div></div>`,
         `<button class="obtn" id="pkok">装着</button><button class="rbtn" id="pkoff">外す</button>`);
       document.querySelectorAll("#pk [data-t]").forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
-      document.querySelectorAll("#pk .pki").forEach(e => e.onclick = () => { sel = e.dataset.k; if (kind === "et" && sel !== st.et) st.etl = 16; draw(); }); // 茶器は選んだときMAX（Lv16。官職の上限で計算）
+      document.querySelectorAll("#pk .pki").forEach(e => e.onclick = () => { sel = e.dataset.k; touched = false; if (kind === "et" && sel !== st.et) st.etl = 16; draw(); }); // 茶器は選んだときMAX（Lv16。官職の上限で計算）
       document.querySelectorAll("#pk [data-wks]").forEach(e => e.onclick = () => { wkSel = +e.dataset.wks; draw(); });
       document.querySelectorAll("#pk [data-wk],#pk [data-wx]").forEach(e => e.onclick = () => {
         const wa = R.weaponAwaken({...st, rank: 5, w: 4}), at = wa.at.slice();
@@ -4751,25 +4751,25 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
         st.wk = at; st.wx = at.reduce((a, b) => a + b, 0) >= 2 ? x : 0; st.wa = st.wx; U.saveEdit(); draw();
       });
       document.querySelectorAll("#pk [data-p]").forEach(e => e.onchange = () => {
-        const p = e.dataset.p, v = +e.value;
+        const p = e.dataset.p, v = +e.value; touched = true;
         if (p.startsWith("at")) st.at[+p[2]] = v; else st[p] = v;
         if (p === "xw") st.ew = "";
         if (p === "w") { st.wu = v ? 0 : 1; st.ew = ""; }
         U.saveEdit(); draw();
       });
       document.querySelectorAll("#pk [data-px]").forEach(e => e.onchange = () => {
-        const p = e.dataset.px;
+        const p = e.dataset.px; touched = true;
         if ((p === "ewl" || p === "ewk") && st.ew !== sel) { st.ew = sel; st.w = 0; st.wu = 0; st.wa = 0; st.wk = [0, 0, 0, 0]; st.wx = 0; st.xw = null; if (p === "ewl") st.ewk = st.ewk || R.weaponKind(g); else st.ewl = st.ewl == null ? 4 : st.ewl; }
         st[p] = p === "ewl" ? +e.value : e.value; U.saveEdit(); draw();
       });
       $("pkok").onclick = () => {
-        if (kind === "w") { if (sel === "専用武器") { if (g.weapon) { st.w = wcap; st.wu = 0; } else st.xw = Math.min(4, wcap); st.ew = ""; } else if (sel) { if (R.GEN_WEAPON[sel]) { if (st.ew !== sel) st.ewk = R.weaponKind(g); st.ewl = wcap; } else st.ewn = cap; st.ew = sel; st.w = 0; st.wu = 0; st.wa = 0; st.wk = [0, 0, 0, 0]; st.wx = 0; st.xw = null; } }
+        if (kind === "w") { if (sel === "専用武器") { if (g.weapon) { if (!touched || !(st.w > 0)) { st.w = wcap; st.wu = 0; } } else if (!touched || st.xw == null || st.xw === "") st.xw = Math.min(4, wcap); st.ew = ""; } else if (sel) { if (R.GEN_WEAPON[sel]) { if (st.ew !== sel) st.ewk = R.weaponKind(g); if (!touched || st.ew !== sel) st.ewl = wcap; } else if (!touched) st.ewn = cap; st.ew = sel; st.w = 0; st.wu = 0; st.wa = 0; st.wk = [0, 0, 0, 0]; st.wx = 0; st.xw = null; } }
         else {
           st[kind] = sel || "";
           // 装着したら、その官職の最大レベルにする（ユーザー 2026-12-11）
-          if (sel && kind === "ea" && D.enhanceableArmor.includes(sel)) st.ean = R.capGA(U.rank());
-          if (sel && kind === "eh") { st.ehl = R.HORSE_CAP[U.rank() - 1]; if (D.enhanceableHorses.includes(sel)) st.ehg = cap; }
-          if (sel && kind === "et") st.etl = R.TEA_CAP[U.rank() - 1];
+          if (sel && !touched && kind === "ea" && D.enhanceableArmor.includes(sel)) st.ean = R.capGA(U.rank());
+          if (sel && !touched && kind === "eh") { st.ehl = R.HORSE_CAP[U.rank() - 1]; if (D.enhanceableHorses.includes(sel)) st.ehg = cap; }
+          if (sel && !touched && kind === "et") st.etl = R.TEA_CAP[U.rank() - 1];
         }
         U.saveEdit(); U.closeModal(); onDone();
       };
