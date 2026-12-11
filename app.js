@@ -5923,7 +5923,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
     if (show === "sh") return `<div class="cf eqs sh">${(st.sh || []).map((x, j) => { const l = R.essList(x, j); return `<span class="e">${l.length ? l.map(z => U.esc(z.k.slice(0, 2))).join("<br>") : "—"}</span>`; }).join("")}</div>`;
     return "";
   }
-  U.onShow["scr-list"] = () => { const v = $("ls-tm").value; $("ls-tm").innerHTML = `<option value="">デフォルト</option>` + (U.state.teams.some(t => t.members.some(m => m !== "")) ? U.state.teams.map((t, i) => `<option value="${i}">${U.esc(t.name)}</option>`).join("") : "") /* どの部隊にも武将がいないときはデフォルトだけ（ユーザー 2026-12-11） */; $("ls-tm").value = v; render(); };
+  U.onShow["scr-list"] = () => { const v = $("ls-tm").value; $("ls-tm").innerHTML = `<option value="">デフォルト</option>` + U.state.teams.map((t, i) => t.members.some(m => m !== "") ? `<option value="${i}">${U.esc(t.name)}</option>` : "").join("") /* 武将が1人でもいる部隊だけ表示（なければデフォルトだけ。ユーザー 2026-12-11） */; $("ls-tm").value = v; render(); };
   // 設定（書き出し・読み込み・初期化）と未確定の一覧
   function menu() {
     const au = U.auth && U.auth.enabled, about = (window.BUBU_CONFIG || {}).aboutUrl;
