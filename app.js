@@ -4688,7 +4688,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
       const GW = Object.keys(R.GEN_WEAPON);
       if (kind === "w") return tab === "専用武器" ? ["専用武器", ...GW] : Object.keys(D.equipment.W).filter(n => tab === "すべて" || wKind(n) === tab).concat(tab === "すべて" ? ["専用武器", ...GW] : []);
       if (kind === "ea") return Object.keys(D.equipment.A).filter(n => tab === "すべて" || aKind(n) === tab);
-      if (kind === "eh") return Object.keys(D.equipment.H).filter(n => tab === "すべて" || (/^鬼/.test(n) ? "鬼馬" : D.enhanceableHorses.includes(n) ? "" : "名馬") === tab);
+      if (kind === "eh") return Object.keys(D.equipment.H).filter(n => tab === "すべて" || (/^(鬼生|鬼宿|前鬼|後鬼)/.test(n) ? "鬼馬" : D.enhanceableHorses.includes(n) ? "" : "名馬") === tab);
       return Object.keys(D.equipment[cat]);
     };
     const detail = () => {
@@ -4763,8 +4763,14 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
         st[p] = p === "ewl" ? +e.value : e.value; U.saveEdit(); draw();
       });
       $("pkok").onclick = () => {
-        if (kind === "w") { if (sel === "専用武器") { if (g.weapon) { if (!(st.w > 0)) { st.w = 0; st.wu = 1; } } else if (st.xw == null || st.xw === "") st.xw = Math.min(4, wcap); st.ew = ""; } else if (sel) { if (R.GEN_WEAPON[sel] && st.ew !== sel) { st.ewl = 4; st.ewk = R.weaponKind(g); } st.ew = sel; st.w = 0; st.wu = 0; st.wa = 0; st.wk = [0, 0, 0, 0]; st.wx = 0; st.xw = null; } }
-        else st[kind] = sel || "";
+        if (kind === "w") { if (sel === "専用武器") { if (g.weapon) { st.w = wcap; st.wu = 0; } else st.xw = Math.min(4, wcap); st.ew = ""; } else if (sel) { if (R.GEN_WEAPON[sel]) { if (st.ew !== sel) st.ewk = R.weaponKind(g); st.ewl = wcap; } else st.ewn = cap; st.ew = sel; st.w = 0; st.wu = 0; st.wa = 0; st.wk = [0, 0, 0, 0]; st.wx = 0; st.xw = null; } }
+        else {
+          st[kind] = sel || "";
+          // 装着したら、その官職の最大レベルにする（ユーザー 2026-12-11）
+          if (sel && kind === "ea" && D.enhanceableArmor.includes(sel)) st.ean = R.capGA(U.rank());
+          if (sel && kind === "eh") { st.ehl = R.HORSE_CAP[U.rank() - 1]; if (D.enhanceableHorses.includes(sel)) st.ehg = cap; }
+          if (sel && kind === "et") st.etl = R.TEA_CAP[U.rank() - 1];
+        }
         U.saveEdit(); U.closeModal(); onDone();
       };
       $("pkoff").onclick = () => { if (kind === "w") { st.ew = ""; st.w = 0; st.wu = 0; st.xw = null; } else st[kind] = ""; U.saveEdit(); U.closeModal(); onDone(); };
