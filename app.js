@@ -4068,7 +4068,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
   // 副将になっている武将の伝符を外す（伝符は主将の副将育成のもの。ユーザー 2026-11-19「副将は全員伝符とって」）。一度だけ（state.sk=1）
   // 副将・軍師・支援武将になっている武将の伝符を外す（ユーザー 2026-12-10「副将だけでなく支援武将と軍師にも伝符はつけない」）。一度だけ（state.sk=2。以前は副将だけで sk=1）
   T.clearSubDenpu = state => {
-    if (state.sk >= 2) return state;
+    if (state.sk >= 3) return state;
     state.teams.forEach((t, ti) => {
       const ro = T.roOf(state, ti);
       t.members.filter(m => m !== "" && ro[m]).forEach(m => [...(ro[m].sub || []), ...(ro[m].gm || []).map(z => z && z.g), ...(ro[m].sup || []).map(z => z && z.g)].filter(x => x !== "" && x != null && state.roster[x]).forEach(x => {
@@ -4076,7 +4076,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
         t.ro[x].ky = [0, 0, 0, 0]; t.ro[x].kb = [0, 0, 0, 0];
       }));
     });
-    state.sk = 2;
+    state.sk = 3;
     return state;
   };
   T.newRoster = () => Object.fromEntries(D.generals.map((_, i) => [String(i), genSlot(i)]));
@@ -5008,7 +5008,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
       if (x.sk) { h += `<div class="lbl">${X.gunshi(x.sk, x.lv)}</div>`; for (let j = 0; j < x.lv; j++) h += U.row("方針" + (j + 1), S("gc" + i + j, co, x.fn[j][0]), S("gt" + i + j, [0, 1, 2, 3, 4].map(q => [q, q ? "★" + q : "未強化"]), x.fn[j][1])); }
       U.modal("軍師" + (i + 1), h + `<div class="lbl">方針の数値は常に有効。軍師スキルは部隊の主将の軍師3人が同じスキルでLv2以上のとき発動（Lvは官職で制限）</div>`);
       document.querySelectorAll("#pk select").forEach(e => e.onchange = ev => { onChange(ev); draw(); });
-      $("gmpick").onclick = () => U.pickGeneral("軍師" + (i + 1) + "を選ぶ", [gi, ...s.gm.map(z => z.g).filter((v, j) => j !== i)], v => { x.g = String(v); changed(); gunshiModal(i); });
+      $("gmpick").onclick = () => U.pickGeneral("軍師" + (i + 1) + "を選ぶ", [gi, ...s.gm.map(z => z.g).filter((v, j) => j !== i)], v => { x.g = String(v); const y = U.wslot(String(v)); y.ky = [0, 0, 0, 0]; y.kb = [0, 0, 0, 0]; /* 軍師は伝符なし */ changed(); gunshiModal(i); });
       if ($("gmoff")) $("gmoff").onclick = () => { x.g = ""; changed(); draw(); };
     };
     draw();
@@ -5047,7 +5047,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
     // 先頭に出す武将: 頂点・姫は連携がないので除く。鬼は主将が鬼のときだけ（鬼どうしは名前の連携か、同じシーズン）。主将と同じ名前の武将は除く。同じ名前の武将（限定○○・○○ (特異) など）も全員（ユーザー 2026-12-10: 頂点と姫以外は同名でも優先して表示）
     const oni = g => g.fac === "鬼憑武将", base = g => (g.bn || g.name).replace(/ ?\(特異\)$/, "");
     const shared = U.defaultSort(D.generals.map((_, j) => j).filter(j => { const c = D.generals[j]; return j !== +gi && base(c) !== base(me) && !c.breakthrough && c.fac !== "頂点武将" && c.fac !== "姫武将" && !/^姫/.test(c.name) && (!oni(c) || oni(me)) && ((me.links || []).some(l => (l.w || []).some(n => nm(c, n))) || (c.links || []).some(l => (l.w || []).some(n => nm(me, n))) || (oni(me) && oni(c) && me.season && c.season === me.season)); }));
-    U.pickGeneral("支援武将" + (i + 1) + "を選ぶ", [gi, ...used], v => { s.sup[i].g = String(v); changed(); }, shared);
+    U.pickGeneral("支援武将" + (i + 1) + "を選ぶ", [gi, ...used], v => { s.sup[i].g = String(v); const y = U.wslot(String(v)); y.ky = [0, 0, 0, 0]; y.kb = [0, 0, 0, 0]; /* 支援武将は伝符なし */ changed(); }, shared);
   }
 
   // ===== ④武将育成 =====
@@ -5056,9 +5056,8 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
     let h = `<div class="sub">${["副将育成", "武道修練"].map((n, q) => `<button data-sub="ik:${q}" class="${sub.ik === q ? "on" : ""}">${n}</button>`).join("")}</div>`;
     if (sub.ik === 0) {
       // ゲームの副将育成の画面: 左に縦のタブ、右に伝符の丸（小4つ＋大1つ）、下に副将2人（顔・LV・名前・星・装備4つ）
-      const used = s.ky.reduce((a, b) => a + b, 0) + s.kb.reduce((a, b) => a + b, 0);
       h += `<div class="sbw"><div class="sbtabs"><div class="h">副将育成</div>${D.denpu.names.map((n, q) => `<button class="${q === kyPos ? "on" : ""}" data-ky="${q}">${n}</button>`).join("")}</div>
-        <div class="sbm"><div class="sbtop"><span class="fu">伝符 <b>${used}</b></span><b class="nm">${D.denpu.names[kyPos]}</b><button class="rbtn" data-kyrs>リセット</button></div>
+        <div class="sbm"><div class="sbtop"><span class="fu"></span><b class="nm">${D.denpu.names[kyPos]}</b><button class="rbtn" data-kyrs>リセット</button></div>
           <div class="sbdots">${[0, 1, 2, 3].map(q => `<button class="sd${q < s.ky[kyPos] ? " on" : ""}" data-dot="${q}"></button>`).join("<i></i>")}<i></i><button class="sd big${s.kb[kyPos] ? " on" : ""}" data-dot="4"></button></div>
           <div class="sbbt"><button class="bbtn" data-kyall>強化</button><button class="qbtn" data-kyq>?</button></div></div></div>`;
       const eqIc = (y, k) => {
