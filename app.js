@@ -2689,7 +2689,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
     {
       const a = R.busou[sl.bs];
       if (a && a.troop === sl.sp) {
-        const lv = sl.bl | 0, [at, df] = R.busouStat(a.rarity, lv), aw = R.busouAwaken(a.name, (sl.ba || {})[a.name]);
+        const lv = sl.bl | 0, [at, df] = R.busouStat(a.rarity, lv), aw = R.busouAwaken(a.name, lv >= 15 ? (sl.ba || {})[a.name] : undefined); // 武装覚醒はLv15から（ユーザー 2026-12-11）
         ad(a.kind === "物" ? "pf" : "mf", at + aw.at); ad("df", df + aw.df); ad("hpF", aw.hp);
         for (const [k, v] of R.busouFx(a, lv)) {
           if (v == null || /^[PIX]/.test(k)) continue;
@@ -2854,7 +2854,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
     if (cf.sup) { const q = cf.sup; u.P += q.p; u.xP += q.p; u.M += q.m; u.xM += q.m; u.DP += q.dp; u.DM += q.dm; u.xDp = q.dp; u.xDm = q.dm; }
     u.hp = u.mh; u.bar = 0; u.xig = new Set();
     // 武装覚醒の覚醒属性（battle.js の hit など）
-    { const a = R.busou[sl.bs]; u.bw = a && a.troop === sl.sp ? R.busouAwaken(a.name, (sl.ba || {})[a.name]).fx : {}; }
+    { const a = R.busou[sl.bs]; u.bw = a && a.troop === sl.sp ? R.busouAwaken(a.name, (sl.bl | 0) >= 15 ? (sl.ba || {})[a.name] : undefined).fx : {}; }
     if (u.bw.ent) u.ent = [...u.ent, ["bar", "self", u.bw.ent / 100, "shp"]];
     // 武装の進入時付与(P)・無効(I)・相剋無視(X)
     {
@@ -4825,7 +4825,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
         d = `<b>${a.rarity === "S" ? "橙" : "紫"} ${U.esc(sel)}</b><div class="row"><span class="k">Lv</span><select data-p="bl">${opt(0, R.BUSOU_CAP[U.rank() - 1], Math.min(lv, R.BUSOU_CAP[U.rank() - 1]))}</select><span class="lbl">官職で上限${R.BUSOU_CAP[U.rank() - 1]}</span></div>
           <div class="t">${a.kind === "物" ? "物理攻撃" : "計略攻撃"}+${at}<br>物理計略防御+${df}<br>${X.busou(a, lv)}</div>
           <details><summary class="lbl">レベル別</summary>${[0, 3, 6, 9, 12, 15].map(l => `<div class="lbl">Lv${l}: ${X.busou(a, l)}</div>`).join("")}</details>`;
-        if (D.busouAwaken[sel]) {
+        if (D.busouAwaken[sel] && lv >= 15) { // 武装覚醒はLv15から（官職の上限が15未満なら出さない）
           const ba0 = (st.ba || {})[sel] || [0, 0, 0, 0, 0, 0], n0 = R.busouAwaken(sel, ba0).ok.reduce((x, y) => x + y, 0);
           d += `<div class="bab" style="margin-top:6px"><button class="gbtn" data-baopen>武装覚醒（${n0}/6）</button></div>`;
         }
