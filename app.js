@@ -4638,7 +4638,6 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
     $("pgl").onclick = e => { const c = e.target.closest("[data-pg]"); if (c) { U.closeModal(); onPick(+c.dataset.pg); } };
     draw();
   };
-  const MH = new Map();
   // 立ち絵: ビルド版は埋め込み(BUBU.PORTRAIT)、開発版は assets/portraits/ の画像。頂天など画像のない武将は ""
   const PN = new Set(D.portraitNames || []);
   U.portrait = gi => { const n = D.generals[gi] && D.generals[gi].name; return !n ? "" : B.PORTRAIT ? B.PORTRAIT[n] || "" : PN.has(n) ? "assets/portraits/" + encodeURIComponent(n) + ".webp" : ""; };
@@ -4646,15 +4645,11 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
   U.card = (gi, opts = {}) => {
     const ti = "ti" in opts ? opts.ti : U.ctx.ti, g = D.generals[gi], st = U.shownSlot(gi, ti), k = U.kind(g.name);
     const stars = "★".repeat(st.star) + `<span style="color:#888">${"★".repeat(5 - st.star)}</span>`;
-    // 兵力は武将の設定が変わったときだけ計算し直す（860人ぶんのカードを素早く描くため）
-    const key = gi + JSON.stringify(st);
-    let mh = MH.get(key);
-    if (mh == null) { try { const c0 = U.ctx; U.ctx = {...c0, ti}; try { mh = U.unitOf(gi).mh; } finally { U.ctx = c0; } } catch (e) { mh = "?"; } MH.set(key, mh); }
     return `<div class="gc${U.isTop(g) ? " top" : ""} ${opts.cls || ""}" ${opts.data || ""} style="background:linear-gradient(160deg,${k[2]}66,${k[1]} 60%,#111)">
       ${U.portrait(gi) ? `<img class="art pt" src="${U.portrait(gi)}" alt="" loading="lazy" draggable="false">` : `<div class="art">${U.esc(U.shortName(g.name)[0])}</div>`}<span class="lv">${st.lv}</span>
       <span class="nm">${U.esc(U.shortName(g.name))}</span>${k[0] || g.r ? `<span class="tag">${k[0] || g.r}</span>` : ""}
       ${opts.role || opts.owner ? `<span class="rl">${opts.role ? `<b>${opts.role}</b>` : ""}${opts.owner ? `&lt;${U.esc(opts.owner)}軍団&gt;` : ""}</span>` : ""}
-      <span class="st">${stars}</span><span class="hp">${mh}</span>${opts.foot || ""}${opts.x ? `<button class="x" data-x="${opts.x}">✕</button>` : ""}</div>`;
+      <span class="st">${stars}</span><span class="hp"></span>${opts.foot || ""}${opts.x ? `<button class="x" data-x="${opts.x}">✕</button>` : ""}</div>`;
   };
 })(BUBU);
 
