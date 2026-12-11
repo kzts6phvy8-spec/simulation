@@ -2300,7 +2300,8 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
     return o;
   };
   // 通常の武器・甲冑・馬の合成上限（名甲冑・鬼馬・茶器には適用しない）
-  R.capG = r => r >= 3 ? 4 : 2; // 甲冑・馬の合成: 少納言から+4、大史まで+2（ユーザー 2026-12-11。少史は+2＝要確認）
+  R.capG = r => r >= 4 ? 4 : r >= 3 ? 3 : 2; // 馬・通常武器の合成: 大史まで+2・少納言+3・大輔から+4（馬の+4はスクショの副将検証と一致）
+  R.capGA = r => r >= 3 ? 4 : 2; // 甲冑の合成: 少納言から+4、大史まで+2（ユーザー 2026-12-11。少史は+2＝要確認）
   // 軍師技能Lvの上限
   R.capGS = r => r >= 4 ? 5 : r + 1;
 
@@ -2661,7 +2662,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
     else if (sl.ew && R.ownWeapon(sl, sl.g) == null && EQ.W[sl.ew]) ex(EQ.W[sl.ew], 1 + .5 * Math.min(sl.ewn || 0, cg));
     cut();
     if (sl.ea && EQ.A[sl.ea]) {
-      ex(EQ.A[sl.ea], D.enhanceableArmor.includes(sl.ea) ? 1 + .5 * Math.min(sl.ean || 0, cg) : 0);
+      ex(EQ.A[sl.ea], D.enhanceableArmor.includes(sl.ea) ? 1 + .5 * Math.min(sl.ean || 0, R.capGA(sl.rank)) : 0);
       // 属性ボーナスは名甲冑・鬼甲冑だけ（旧版はどの甲冑でも付いた）
       if (!(D.constants.armorAttrOnlyNamed && R.isBasicArmor(sl.ea))) (sl.at || []).forEach(ix => {
         if (ix > 0) { const j = ix - 1, a = D.armorAttributes[j % 16]; ex(a[0] + (+(a[1] * (j < 16 ? 1 : 2)).toFixed(2)), 0); }
@@ -4723,7 +4724,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
       const s = D.equipment[cat][sel];
       let h = `<b>${U.esc(sel)}</b>`, lk = null, mul = 0, lv = 1;
       const basic = kind === "w" || kind === "ea" && D.enhanceableArmor.includes(sel) || kind === "eh" && D.enhanceableHorses.includes(sel);
-      if (basic) { lk = {w: "ewn", ea: "ean", eh: "ehg"}[kind]; const n = Math.min(st[lk] || 0, cap); mul = 1 + .5 * n; h += `<div class="row"><span class="k">合成</span><select data-p="${lk}">${opt(0, cap, n, q => "+" + q)}</select><span class="lbl">官職で上限${cap}</span></div>`; }
+      if (basic) { lk = {w: "ewn", ea: "ean", eh: "ehg"}[kind]; const cp2 = kind === "ea" ? R.capGA(U.rank()) : cap, n = Math.min(st[lk] || 0, cp2); mul = 1 + .5 * n; h += `<div class="row"><span class="k">合成</span><select data-p="${lk}">${opt(0, cp2, n, q => "+" + q)}</select><span class="lbl">官職で上限${cap}</span></div>`; }
       else if (kind === "eh" || kind === "et") {
         // 馬・茶器のLvは官職で上限（馬 4/7/10/10/10、茶器 5/7/9/12/16）
         lk = kind === "eh" ? "ehl" : "etl"; const lc = (kind === "eh" ? R.HORSE_CAP : R.TEA_CAP)[U.rank() - 1]; lv = Math.min(st[lk] || 1, lc);
@@ -4903,7 +4904,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
     const tal = X.talent(R.talentList(G)), isTop = !!G.breakthrough, lvCap = R.LV_CAP[rank - 1], sCap = R.starCap(G, rank), star = Math.min(s.star, sCap);
     return U.row("LV", U.num("lv", Math.min(s.lv, lvCap), 1, lvCap), `<span class="lbl">${team() ? `官職: ${R.RANKS[rank - 1]}（${U.esc(team().name)}の官職）。LV${lvCap}・星${sCap}まで${s.lv > lvCap ? `（設定はLV${s.lv}）` : ""}` : "官職の制限なし（部隊から開くとその部隊の官職で制限）"}</span>`) +
       U.row("系統", `<b style="color:#7a3a10">${G.base.i > G.base.a ? "計略系" : "物理系"}</b>`) +
-      `<div class="eqs">${box("w", wName, "武器", wBadge || (s.w > 0 ? "" : ""))}${box("ea", s.ea, "甲冑", D.enhanceableArmor.includes(s.ea) ? "+" + Math.min(s.ean, R.capG(rank)) : "")}${box("eh", s.eh, "馬", s.eh ? (D.enhanceableHorses.includes(s.eh) ? "+" + Math.min(s.ehg, R.capG(rank)) : "Lv." + Math.min(s.ehl, R.HORSE_CAP[rank - 1])) : "")}${box("et", s.et, "茶器", s.et ? "Lv." + Math.min(s.etl, R.TEA_CAP[rank - 1]) : "")}</div>
+      `<div class="eqs">${box("w", wName, "武器", wBadge || (s.w > 0 ? "" : ""))}${box("ea", s.ea, "甲冑", D.enhanceableArmor.includes(s.ea) ? "+" + Math.min(s.ean, R.capGA(rank)) : "")}${box("eh", s.eh, "馬", s.eh ? (D.enhanceableHorses.includes(s.eh) ? "+" + Math.min(s.ehg, R.capG(rank)) : "Lv." + Math.min(s.ehl, R.HORSE_CAP[rank - 1])) : "")}${box("et", s.et, "茶器", s.et ? "Lv." + Math.min(s.etl, R.TEA_CAP[rank - 1]) : "")}</div>
       <div class="stars">${tal.map((t, i) => `<div class="${i < star ? "on" : "off"}">★ <span>星${"一二三四五"[i]}解放:</span><b>${t}</b>${i >= sCap ? " 🔒" : ""}</div>`).join("")}</div>
       ${U.row(isTop ? "進化（星）" : "覚醒（星）", S("star", Array.from({length: sCap + 1}, (_, q) => [q, "★" + q]), star), G.r ? `<span class="lbl">${G.r}</span>` : "")}
       <div class="lbl">※星は成長値と天賦に反映（星n で天賦の1〜n番目を解放）</div>`;
@@ -5064,7 +5065,7 @@ BUBU.data.statusFx = ["不動","不屈","低迷","力戦","動揺","反転","回
         const ow = k === "w" && R.ownWeapon(y, D.generals[+y._gi]), wc = D.weaponTable.capByRank[U.rank() - 1], cp = v => Math.min(v, wc); // 武器の強化は官職の上限まで
         if (k === "w") return ow != null && ow !== false ? `<div class="pkn0">専用</div>${ow ? `<i>+${cp(ow)}</i>` : ""}` : y.ew ? U.iconHtml(y.ew) + (R.GEN_WEAPON[y.ew] ? (y.ewl ? `<i>+${cp(y.ewl)}</i>` : "") : y.ewn ? `<i>+${cp(y.ewn)}</i>` : "") : "";
         const n = y[k]; if (!n) return "";
-        return U.iconHtml(n) + (k === "eh" ? `<i>${D.enhanceableHorses.includes(n) ? "+" + Math.min(y.ehg || 0, R.capG(U.rank())) : "Lv." + Math.min(y.ehl, R.HORSE_CAP[U.rank() - 1])}</i>` : k === "et" ? `<i>Lv.${Math.min(y.etl, R.TEA_CAP[U.rank() - 1])}</i>` : k === "ea" && y.ean ? `<i>+${Math.min(y.ean, R.capG(U.rank()))}</i>` : "");
+        return U.iconHtml(n) + (k === "eh" ? `<i>${D.enhanceableHorses.includes(n) ? "+" + Math.min(y.ehg || 0, R.capG(U.rank())) : "Lv." + Math.min(y.ehl, R.HORSE_CAP[U.rank() - 1])}</i>` : k === "et" ? `<i>Lv.${Math.min(y.etl, R.TEA_CAP[U.rank() - 1])}</i>` : k === "ea" && y.ean ? `<i>+${Math.min(y.ean, R.capGA(U.rank()))}</i>` : "");
       };
       const BDO = [[0, "武道なし"], ...[1, 2, 3, 4, 5, 6].map(q => [q, "武道" + q + "段"])];
       h += [0, 1].map(q => {
